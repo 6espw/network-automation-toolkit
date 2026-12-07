@@ -1,0 +1,8 @@
+REAL LAB SETTINGS, read with docker inspect and 'ip -4 route' inside each node
+network=nat-lab-net internal=true subnet=172.30.99.0/28
+/nat-lab-core-r1 privileged=false cap_drop=[ALL] cap_add=[] mounts=0 published_ports=map[] security_opt=[no-new-privileges:true] user=netops
+  routes: 172.30.99.0/28 dev eth0 proto kernel scope link src 172.30.99.2 ;
+/nat-lab-dist-r2 privileged=false cap_drop=[ALL] cap_add=[] mounts=0 published_ports=map[] security_opt=[no-new-privileges:true] user=netops
+  routes: 172.30.99.0/28 dev eth0 proto kernel scope link src 172.30.99.3 ;
+/nat-lab-access-r3 privileged=false cap_drop=[ALL] cap_add=[] mounts=0 published_ports=map[] security_opt=[no-new-privileges:true] user=netops
+  routes: 172.30.99.0/28 dev eth0 proto kernel scope link src 172.30.99.4 ;

@@ -1,0 +1,24 @@
+---
+# Apply the standard configuration to one node at a time.
+- name: Apply the lab baseline
+  hosts: lab_nodes
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+
+  pre_tasks:
+    - name: Run the safety check
+      ansible.builtin.import_tasks: ../tasks/check_target.yml
+
+  tasks:
+    - name: Deploy the node settings
+      ansible.builtin.template:
+        src: ../templates/node.conf.j2
+        dest: /etc/netnode/node.conf
+        mode: "0644"
+
+    - name: Deploy the SSH login banner
+      ansible.builtin.template:
+        src: ../templates/banner.j2
+        dest: /etc/netnode/banner
+        mode: "0644"

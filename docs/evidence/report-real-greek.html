@@ -1,0 +1,389 @@
+
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- The report needs no scripts, network access or other files. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+  <title>Πίνακας Λειτουργίας Δικτύου</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: light-dark(#f3f5fb, #0d1020);
+      --card: light-dark(#ffffff, #171b30);
+      --soft: light-dark(#eef1fb, #20263f);
+      --line: light-dark(#d5dbea, #343c5c);
+      --text: light-dark(#171b2e, #f1f3fb);
+      --muted: light-dark(#505a73, #b3bcd4);
+      --blue: light-dark(#2456d6, #7da2ff);
+      --purple: light-dark(#7138cf, #b794ff);
+      --good: light-dark(#18794e, #4cc38a);
+      --bad: light-dark(#c62a2f, #ff8589);
+      --warning: light-dark(#a35200, #ffb454);
+      --on-status: light-dark(#ffffff, #0d1020);
+    }
+    :root:has(#theme-light:checked) { color-scheme: light; }
+    :root:has(#theme-dark:checked) { color-scheme: dark; }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font: 1.125rem/1.6 system-ui, "Segoe UI", Roboto, sans-serif; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.75rem); line-height: 1.2; }
+    h2 { font-size: 1.6rem; }
+    h3 { font-size: 1.35rem; overflow-wrap: anywhere; }
+    .wrap { max-width: 1240px; margin: auto; padding: 0 1.5rem; }
+    main > section { margin-top: 2.5rem; }
+    .note { color: var(--muted); font-size: 1rem; margin-top: .4rem; max-width: 85ch; }
+    .mono { font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace; }
+
+    header { background: linear-gradient(120deg, #1d4ed8, #6d28d9); color: #fff; padding: 2rem 0 2.25rem; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1.25rem; align-items: flex-start; }
+    .meta { margin-top: 1rem; }
+    .theme { display: flex; border: 1px solid #ffffff99; border-radius: 10px; padding: .2rem; margin: 0; }
+    .theme label { position: relative; cursor: pointer; }
+    .theme input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .theme span { display: block; padding: .3rem .8rem; border-radius: 7px; font-size: 1rem; }
+    .theme input:checked + span { background: #fff; color: #35209a; font-weight: 600; }
+    .theme input:focus-visible + span { outline: 3px solid #fff; outline-offset: 2px; }
+
+    .source { display: flex; gap: .8rem; align-items: center; margin-top: 1.5rem; padding: 1rem 1.25rem; background: var(--card); border: 1px solid var(--line); border-left: 8px solid var(--good); border-radius: 12px; font-weight: 700; }
+    .source.simulated { border: 3px dashed var(--warning); border-left: 8px solid var(--warning); }
+    .icon { display: inline-grid; place-items: center; flex: none; width: 1.4em; height: 1.4em; border-radius: 50%; background: var(--good); color: var(--on-status); font-size: .85em; font-weight: 700; line-height: 1; }
+    .bad .icon { background: var(--bad); }
+    .simulated > .icon { background: var(--warning); }
+
+    .kpis, .cards { display: grid; gap: 1.25rem; margin-top: 1rem; }
+    .kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+    .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); align-items: start; }
+    .kpi, .card, .network { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.5rem; }
+    .kpi { border-top: 5px solid var(--blue); }
+    .kpi.good { border-top-color: var(--good); }
+    .kpi.bad { border-top-color: var(--bad); }
+    .kpi dt { display: flex; align-items: center; gap: .5rem; color: var(--muted); }
+    .kpi dd { font-size: 3rem; font-weight: 700; line-height: 1.2; }
+
+    .network { margin-top: 1rem; }
+    .bus { padding: .9rem 1.25rem; border-radius: 12px; background: linear-gradient(120deg, #1d4ed8, #6d28d9); color: #fff; text-align: center; font-weight: 600; }
+    .nodes { display: flex; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+    .nodes li { flex: 1 1 0; min-width: 0; text-align: center; }
+    .nodes li::before { content: ""; display: block; width: 0; height: 2.75rem; margin: auto; border-left: 3px solid var(--purple); }
+    .nodes li.unconfirmed::before { border-left: 3px dashed var(--muted); }
+    .node { border: 2px solid var(--purple); border-radius: 12px; background: var(--soft); padding: 1rem; overflow-wrap: anywhere; }
+    .unconfirmed .node { border: 2px dashed var(--muted); }
+    .node p { font-size: 1rem; }
+
+    .card { border-top: 5px solid var(--purple); min-width: 0; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; }
+    .tags { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+    .pill { display: inline-flex; align-items: center; gap: .45rem; padding: .2rem .8rem .2rem .4rem; border: 1px solid var(--line); border-radius: 99px; background: var(--soft); font-size: 1rem; font-weight: 600; white-space: nowrap; }
+    .pill.sample { padding-left: .8rem; border: 2px dashed var(--warning); }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .facts dt { color: var(--muted); font-size: 1rem; }
+    .facts dd { font-weight: 600; overflow-wrap: anywhere; }
+    .error { margin-top: 1.25rem; padding: .9rem 1rem; border-left: 5px solid var(--bad); background: var(--soft); overflow-wrap: anywhere; }
+    details { margin-top: 1.25rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+    summary { cursor: pointer; color: var(--blue); font-weight: 600; }
+    summary:focus-visible, .scroll:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    h4 { margin: 1.5rem 0 .5rem; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 1rem; }
+    th, td { text-align: left; vertical-align: top; padding: .6rem .7rem; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); }
+    td.mono { white-space: nowrap; }
+    footer { margin: 2.5rem auto; }
+
+    @media (max-width: 720px) {
+      .wrap { padding: 0 1rem; }
+      .nodes { flex-direction: column; gap: 0; margin-left: 1.25rem; border-left: 3px solid var(--blue); }
+      .nodes li { display: flex; align-items: center; padding-top: 1.25rem; text-align: left; }
+      .nodes li::before, .nodes li.unconfirmed::before { flex: none; width: 1.5rem; height: 0; margin: 0; border-left: 0; border-top: 3px solid var(--purple); }
+      .nodes li.unconfirmed::before { border-top: 3px dashed var(--muted); }
+      .node { flex: 1; min-width: 0; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 14mm; }
+      :root, :root:has(#theme-dark:checked) { color-scheme: light; }
+      * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      body { background: #fff; font-size: 10.5pt; }
+      header { padding: 1.25rem 0; }
+      .theme { display: none; }
+      main > section { margin-top: 1.25rem; }
+      .kpis { grid-template-columns: repeat(3, 1fr); }
+      .kpi dd { font-size: 2rem; }
+      .cards { display: block; }
+      .card { margin-bottom: 1rem; }
+      .kpi, .card, .network, .source { break-inside: avoid; }
+      h2 { break-after: avoid; }
+      .scroll { overflow: visible; }
+      table, td.mono { font-size: 9pt; white-space: normal; }
+      /* Print the technical details even if they are closed on screen. */
+      details::details-content { content-visibility: visible; block-size: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <div>
+        <p>Network Automation Toolkit</p>
+        <h1>Πίνακας Λειτουργίας Δικτύου</h1>
+        <p class="meta">Δημιουργήθηκε: <time datetime="2026-11-30T12:28:59.615602+00:00">30 Νοεμβρίου 2026, 12:28:59 UTC</time></p>
+      </div>
+      <div class="theme" role="radiogroup" aria-label="Θέμα">
+        <label><input type="radio" name="theme" id="theme-auto" checked><span>Αυτόματο</span></label>
+        <label><input type="radio" name="theme" id="theme-light"><span>Φωτεινό</span></label>
+        <label><input type="radio" name="theme" id="theme-dark"><span>Σκούρο</span></label>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="source live-ssh">
+      <span class="icon" aria-hidden="true">✓</span>
+      ΠΡΑΓΜΑΤΙΚΑ ΔΕΔΟΜΕΝΑ - συλλέχθηκαν μέσω SSH από το εργαστήριο Docker
+    </p>
+    <p class="note">Στιγμιότυπο της παραπάνω χρονικής στιγμής. Δεν ενημερώνεται αυτόματα.</p>
+
+    <section>
+      <h2>Σύνοψη</h2>
+      <dl class="kpis">
+        <div class="kpi"><dt>Σύνολο συσκευών</dt><dd>3</dd></div>
+        <div class="kpi good"><dt><span class="icon" aria-hidden="true">✓</span>Επιτυχείς</dt><dd>3</dd></div>
+        <div class="kpi bad"><dt><span class="icon" aria-hidden="true">✕</span>Αποτυχημένες</dt><dd>0</dd></div>
+      </dl>
+      <p class="note">«Σε σύνδεση» σημαίνει ότι η συλλογή δεδομένων μέσω SSH πέτυχε. «Εκτός σύνδεσης» σημαίνει ότι απέτυχε, για παράδειγμα λόγω προβλήματος σύνδεσης ή ταυτοποίησης. Η συσκευή μπορεί να είναι ακόμη προσβάσιμη.</p>
+    </section>
+
+    <section>
+      <h2>Δίκτυο εργαστηρίου</h2>
+      
+      <div class="network">
+        <div class="bus">Εσωτερικό δίκτυο Docker · <span class="mono">nat-lab-net</span> · <span class="mono">172.30.99.0/28</span></div>
+        <ul class="nodes">
+          
+          <li class="confirmed">
+            <div class="node">
+              <h3>ATHINA-CORE</h3>
+              <p class="mono">172.30.99.2</p>
+              <p><span class="mono">eth0</span> · Επιβεβαιώθηκε μέσω SSH</p>
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </li>
+          
+          <li class="confirmed">
+            <div class="node">
+              <h3>THESSALONIKI-DIST</h3>
+              <p class="mono">172.30.99.3</p>
+              <p><span class="mono">eth0</span> · Επιβεβαιώθηκε μέσω SSH</p>
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </li>
+          
+          <li class="confirmed">
+            <div class="node">
+              <h3>PATRA-ACCESS</h3>
+              <p class="mono">172.30.99.4</p>
+              <p><span class="mono">eth0</span> · Επιβεβαιώθηκε μέσω SSH</p>
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </li>
+          
+        </ul>
+      </div>
+      <p class="note">Όλες οι συσκευές μοιράζονται ένα δίκτυο. Το διάγραμμα δεν δείχνει απευθείας συνδέσεις μεταξύ τους. Το όνομα του δικτύου και το υποδίκτυο προέρχονται από τις ρυθμίσεις του εργαστηρίου.</p>
+      <p class="note">Συνεχής γραμμή: τα δεδομένα SSH δείχνουν ενεργή διεπαφή με τη διεύθυνση της συσκευής στο εργαστήριο. Διακεκομμένη γραμμή: δεν επιβεβαιώθηκε.</p>
+      
+    </section>
+
+    <section>
+      <h2>Συσκευές</h2>
+      <div class="cards">
+        
+        <article class="card">
+          <div class="card-head">
+            <h3>ATHINA-CORE</h3>
+            <div class="tags">
+              
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </div>
+          <p lang="el">Κεντρικός κόμβος του εργαστηριακού δικτύου</p>
+          <dl class="facts">
+            <div><dt>Διεύθυνση IP</dt><dd class="mono">172.30.99.2</dd></div>
+            <div><dt>Συσκευή</dt><dd class="mono">core-r1</dd></div>
+            <div><dt>Ρόλος</dt><dd>core</dd></div>
+            <div><dt>Τοποθεσία</dt><dd>lab-rack-1</dd></div>
+          </dl>
+          
+          <details>
+            <summary>Τεχνικά στοιχεία και διεπαφές</summary>
+            <dl class="facts">
+              <div><dt>Όνομα συστήματος</dt><dd>core-r1</dd></div>
+              <div><dt>Λειτουργικό σύστημα</dt><dd>Alpine Linux v3.22</dd></div>
+              <div><dt>Πυρήνας</dt><dd>Linux 7.0.0-31-generic</dd></div>
+              <div><dt>Χρόνος λειτουργίας πυρήνα του υπολογιστή</dt><dd>18 ώ. 13 λ.</dd></div>
+            </dl>
+            <p class="note">Τα κοντέινερ χρησιμοποιούν τον πυρήνα του υπολογιστή. Η έκδοση και ο χρόνος λειτουργίας του αφορούν τον υπολογιστή.</p>
+            <h4>Διεπαφές</h4>
+            
+            <div class="scroll" tabindex="0" role="region" aria-label="Διεπαφές: core-r1">
+              <table>
+                <thead><tr><th>Διεπαφή</th><th>Κατάσταση</th><th>Διευθύνσεις</th><th>MAC</th><th>MTU</th></tr></thead>
+                <tbody>
+                  
+                  <tr>
+                    <td class="mono">lo</td>
+                    <td>UNKNOWN</td>
+                    <td class="mono">127.0.0.1/8<br>::1/128</td>
+                    <td class="mono">00:00:00:00:00:00</td>
+                    <td>65536</td>
+                  </tr>
+                  
+                  <tr>
+                    <td class="mono">eth0</td>
+                    <td>UP</td>
+                    <td class="mono">172.30.99.2/28</td>
+                    <td class="mono">26:12:6e:0f:8a:dc</td>
+                    <td>1500</td>
+                  </tr>
+                  
+                </tbody>
+              </table>
+            </div>
+            
+          </details>
+          
+        </article>
+        
+        <article class="card">
+          <div class="card-head">
+            <h3>THESSALONIKI-DIST</h3>
+            <div class="tags">
+              
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </div>
+          <p lang="el">Κόμβος διανομής του εργαστηριακού δικτύου</p>
+          <dl class="facts">
+            <div><dt>Διεύθυνση IP</dt><dd class="mono">172.30.99.3</dd></div>
+            <div><dt>Συσκευή</dt><dd class="mono">dist-r2</dd></div>
+            <div><dt>Ρόλος</dt><dd>distribution</dd></div>
+            <div><dt>Τοποθεσία</dt><dd>lab-rack-1</dd></div>
+          </dl>
+          
+          <details>
+            <summary>Τεχνικά στοιχεία και διεπαφές</summary>
+            <dl class="facts">
+              <div><dt>Όνομα συστήματος</dt><dd>dist-r2</dd></div>
+              <div><dt>Λειτουργικό σύστημα</dt><dd>Alpine Linux v3.22</dd></div>
+              <div><dt>Πυρήνας</dt><dd>Linux 7.0.0-31-generic</dd></div>
+              <div><dt>Χρόνος λειτουργίας πυρήνα του υπολογιστή</dt><dd>18 ώ. 13 λ.</dd></div>
+            </dl>
+            <p class="note">Τα κοντέινερ χρησιμοποιούν τον πυρήνα του υπολογιστή. Η έκδοση και ο χρόνος λειτουργίας του αφορούν τον υπολογιστή.</p>
+            <h4>Διεπαφές</h4>
+            
+            <div class="scroll" tabindex="0" role="region" aria-label="Διεπαφές: dist-r2">
+              <table>
+                <thead><tr><th>Διεπαφή</th><th>Κατάσταση</th><th>Διευθύνσεις</th><th>MAC</th><th>MTU</th></tr></thead>
+                <tbody>
+                  
+                  <tr>
+                    <td class="mono">lo</td>
+                    <td>UNKNOWN</td>
+                    <td class="mono">127.0.0.1/8<br>::1/128</td>
+                    <td class="mono">00:00:00:00:00:00</td>
+                    <td>65536</td>
+                  </tr>
+                  
+                  <tr>
+                    <td class="mono">eth0</td>
+                    <td>UP</td>
+                    <td class="mono">172.30.99.3/28</td>
+                    <td class="mono">22:d1:b1:b8:00:f7</td>
+                    <td>1500</td>
+                  </tr>
+                  
+                </tbody>
+              </table>
+            </div>
+            
+          </details>
+          
+        </article>
+        
+        <article class="card">
+          <div class="card-head">
+            <h3>PATRA-ACCESS</h3>
+            <div class="tags">
+              
+              
+<span class="pill good"><span class="icon" aria-hidden="true">✓</span>Σε σύνδεση</span>
+
+            </div>
+          </div>
+          <p lang="el">Κόμβος πρόσβασης του εργαστηριακού δικτύου</p>
+          <dl class="facts">
+            <div><dt>Διεύθυνση IP</dt><dd class="mono">172.30.99.4</dd></div>
+            <div><dt>Συσκευή</dt><dd class="mono">access-r3</dd></div>
+            <div><dt>Ρόλος</dt><dd>access</dd></div>
+            <div><dt>Τοποθεσία</dt><dd>lab-rack-2</dd></div>
+          </dl>
+          
+          <details>
+            <summary>Τεχνικά στοιχεία και διεπαφές</summary>
+            <dl class="facts">
+              <div><dt>Όνομα συστήματος</dt><dd>access-r3</dd></div>
+              <div><dt>Λειτουργικό σύστημα</dt><dd>Alpine Linux v3.22</dd></div>
+              <div><dt>Πυρήνας</dt><dd>Linux 7.0.0-31-generic</dd></div>
+              <div><dt>Χρόνος λειτουργίας πυρήνα του υπολογιστή</dt><dd>18 ώ. 13 λ.</dd></div>
+            </dl>
+            <p class="note">Τα κοντέινερ χρησιμοποιούν τον πυρήνα του υπολογιστή. Η έκδοση και ο χρόνος λειτουργίας του αφορούν τον υπολογιστή.</p>
+            <h4>Διεπαφές</h4>
+            
+            <div class="scroll" tabindex="0" role="region" aria-label="Διεπαφές: access-r3">
+              <table>
+                <thead><tr><th>Διεπαφή</th><th>Κατάσταση</th><th>Διευθύνσεις</th><th>MAC</th><th>MTU</th></tr></thead>
+                <tbody>
+                  
+                  <tr>
+                    <td class="mono">lo</td>
+                    <td>UNKNOWN</td>
+                    <td class="mono">127.0.0.1/8<br>::1/128</td>
+                    <td class="mono">00:00:00:00:00:00</td>
+                    <td>65536</td>
+                  </tr>
+                  
+                  <tr>
+                    <td class="mono">eth0</td>
+                    <td>UP</td>
+                    <td class="mono">172.30.99.4/28</td>
+                    <td class="mono">06:3e:e5:91:1e:8a</td>
+                    <td>1500</td>
+                  </tr>
+                  
+                </tbody>
+              </table>
+            </div>
+            
+          </details>
+          
+        </article>
+        
+      </div>
+    </section>
+  </main>
+  <footer class="wrap note">Network Automation Toolkit · ΠΡΑΓΜΑΤΙΚΑ ΔΕΔΟΜΕΝΑ - συλλέχθηκαν μέσω SSH από το εργαστήριο Docker</footer>
+</body>
+</html>

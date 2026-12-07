@@ -1,0 +1,331 @@
+REAL INTEGRATION DEMO - 2026-11-29T18:41:05Z
+
+$ python -m nettoolkit validate
+Inventory is valid: 3 device(s).
+  core-r1      172.30.99.2:2222  core
+  dist-r2      172.30.99.3:2222  distribution
+  access-r3    172.30.99.4:2222  access
+[exit code: 0]
+
+$ python -m nettoolkit check
+[ OK ] core-r1      2.93 ms
+[ OK ] dist-r2      3.51 ms
+[ OK ] access-r3    3.53 ms
+3 of 3 reachable
+[exit code: 0]
+
+$ python -m nettoolkit collect
+[ OK ] core-r1: core-r1, Alpine Linux v3.22, Linux 7.0.0-31-generic
+       lo       UNKNOWN  127.0.0.1/8, ::1/128
+       eth0     UP       172.30.99.2/28
+[ OK ] dist-r2: dist-r2, Alpine Linux v3.22, Linux 7.0.0-31-generic
+       lo       UNKNOWN  127.0.0.1/8, ::1/128
+       eth0     UP       172.30.99.3/28
+[ OK ] access-r3: access-r3, Alpine Linux v3.22, Linux 7.0.0-31-generic
+       lo       UNKNOWN  127.0.0.1/8, ::1/128
+       eth0     UP       172.30.99.4/28
+[exit code: 0]
+
+$ python -m nettoolkit diagnose
+core-r1: HEALTHY
+  [PASS] TCP port: 2.46 ms
+  [PASS] SSH login: key and host key accepted
+  [PASS] Interfaces: 1 up
+  [PASS] Ping dist-r2: reply received
+  [PASS] Ping access-r3: reply received
+dist-r2: HEALTHY
+  [PASS] TCP port: 3.68 ms
+  [PASS] SSH login: key and host key accepted
+  [PASS] Interfaces: 1 up
+  [PASS] Ping core-r1: reply received
+  [PASS] Ping access-r3: reply received
+access-r3: HEALTHY
+  [PASS] TCP port: 3.02 ms
+  [PASS] SSH login: key and host key accepted
+  [PASS] Interfaces: 1 up
+  [PASS] Ping core-r1: reply received
+  [PASS] Ping dist-r2: reply received
+[exit code: 0]
+
+$ python -m nettoolkit backup
+[ OK ] core-r1: backups/core-r1/20261129T184111.523662Z.cfg
+[ OK ] dist-r2: backups/dist-r2/20261129T184111.518589Z.cfg
+[ OK ] access-r3: backups/access-r3/20261129T184111.520355Z.cfg
+[exit code: 0]
+
+$ python -m nettoolkit -d core-r1 configure --change-id LAB-001
+PREVIEW ONLY - no changes will be made
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [core-r1]
+
+TASK [Deploy the node settings] ************************************************
+--- before: /etc/netnode/node.conf
++++ after: <project>/.runtime/ansible/tmp/ansible-local-9858ldodeypu/tmp8cks5ox_/node.conf.j2
+@@ -1,4 +1,4 @@
+ hostname=core-r1
+ role=core
+ location=lab-rack-1
+-change_id=TEST-247204
++change_id=LAB-001
+
+changed: [core-r1]
+
+TASK [Deploy the SSH login banner] *********************************************
+--- before: /etc/netnode/banner
++++ after: <project>/.runtime/ansible/tmp/ansible-local-9858ldodeypu/tmpgzggab7a/banner.j2
+@@ -1,2 +1,2 @@
+ Authorized lab use only: core-r1 (core)
+-Last approved change: TEST-247204
++Last approved change: LAB-001
+
+changed: [core-r1]
+
+PLAY RECAP *********************************************************************
+core-r1                    : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+[exit code: 0]
+
+$ python -m nettoolkit configure --change-id LAB-001 --apply
+APPLYING CHANGES
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [core-r1]
+
+TASK [Deploy the node settings] ************************************************
+changed: [core-r1]
+
+TASK [Deploy the SSH login banner] *********************************************
+changed: [core-r1]
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [dist-r2]
+
+TASK [Deploy the node settings] ************************************************
+changed: [dist-r2]
+
+TASK [Deploy the SSH login banner] *********************************************
+changed: [dist-r2]
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [access-r3]
+
+TASK [Deploy the node settings] ************************************************
+changed: [access-r3]
+
+TASK [Deploy the SSH login banner] *********************************************
+changed: [access-r3]
+
+PLAY RECAP *********************************************************************
+access-r3                  : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+core-r1                    : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+dist-r2                    : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+[exit code: 0]
+
+$ python -m nettoolkit compare --live
+[CHANGED] core-r1
+--- 20261129T184111.523662Z.cfg
++++ live configuration
+@@ -2,8 +2,8 @@
+ hostname=core-r1
+ role=core
+ location=lab-rack-1
+-change_id=TEST-247204
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+ Authorized lab use only: core-r1 (core)
+-Last approved change: TEST-247204
++Last approved change: LAB-001
+[CHANGED] dist-r2
+--- 20261129T184111.518589Z.cfg
++++ live configuration
+@@ -1,8 +1,9 @@
+ ### /etc/netnode/node.conf
+ hostname=dist-r2
+-role=unassigned
+-location=unassigned
+-change_id=none
++role=distribution
++location=lab-rack-1
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+-Lab node dist-r2 - initial configuration
++Authorized lab use only: dist-r2 (distribution)
++Last approved change: LAB-001
+[CHANGED] access-r3
+--- 20261129T184111.520355Z.cfg
++++ live configuration
+@@ -1,8 +1,9 @@
+ ### /etc/netnode/node.conf
+ hostname=access-r3
+-role=unassigned
+-location=unassigned
+-change_id=none
++role=access
++location=lab-rack-2
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+-Lab node access-r3 - initial configuration
++Authorized lab use only: access-r3 (access)
++Last approved change: LAB-001
+[exit code: 3]
+
+$ python -m nettoolkit backup
+[ OK ] core-r1: backups/core-r1/20261129T184149.820639Z.cfg
+[ OK ] dist-r2: backups/dist-r2/20261129T184149.825328Z.cfg
+[ OK ] access-r3: backups/access-r3/20261129T184149.823864Z.cfg
+[exit code: 0]
+
+$ python -m nettoolkit compare
+[CHANGED] core-r1
+--- 20261129T184111.523662Z.cfg
++++ 20261129T184149.820639Z.cfg
+@@ -2,8 +2,8 @@
+ hostname=core-r1
+ role=core
+ location=lab-rack-1
+-change_id=TEST-247204
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+ Authorized lab use only: core-r1 (core)
+-Last approved change: TEST-247204
++Last approved change: LAB-001
+[CHANGED] dist-r2
+--- 20261129T184111.518589Z.cfg
++++ 20261129T184149.825328Z.cfg
+@@ -1,8 +1,9 @@
+ ### /etc/netnode/node.conf
+ hostname=dist-r2
+-role=unassigned
+-location=unassigned
+-change_id=none
++role=distribution
++location=lab-rack-1
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+-Lab node dist-r2 - initial configuration
++Authorized lab use only: dist-r2 (distribution)
++Last approved change: LAB-001
+[CHANGED] access-r3
+--- 20261129T184111.520355Z.cfg
++++ 20261129T184149.823864Z.cfg
+@@ -1,8 +1,9 @@
+ ### /etc/netnode/node.conf
+ hostname=access-r3
+-role=unassigned
+-location=unassigned
+-change_id=none
++role=access
++location=lab-rack-2
++change_id=LAB-001
+ 
+ ### /etc/netnode/banner
+-Lab node access-r3 - initial configuration
++Authorized lab use only: access-r3 (access)
++Last approved change: LAB-001
+[exit code: 3]
+
+$ python -m nettoolkit verify --change-id LAB-001
+
+PLAY [Verify the lab baseline] *************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [core-r1]
+ok: [dist-r2]
+ok: [access-r3]
+
+TASK [Read the node settings] **************************************************
+ok: [dist-r2]
+ok: [access-r3]
+ok: [core-r1]
+
+TASK [Read the SSH login banner] ***********************************************
+ok: [core-r1]
+ok: [access-r3]
+ok: [dist-r2]
+
+TASK [Compare both files with the baseline] ************************************
+ok: [core-r1] => {
+    "changed": false,
+    "msg": "This node matches the expected baseline."
+}
+ok: [dist-r2] => {
+    "changed": false,
+    "msg": "This node matches the expected baseline."
+}
+ok: [access-r3] => {
+    "changed": false,
+    "msg": "This node matches the expected baseline."
+}
+
+PLAY RECAP *********************************************************************
+access-r3                  : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+core-r1                    : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+dist-r2                    : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+[exit code: 0]
+
+$ python -m nettoolkit configure --change-id LAB-001 --apply
+APPLYING CHANGES
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [core-r1]
+
+TASK [Deploy the node settings] ************************************************
+ok: [core-r1]
+
+TASK [Deploy the SSH login banner] *********************************************
+ok: [core-r1]
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [dist-r2]
+
+TASK [Deploy the node settings] ************************************************
+ok: [dist-r2]
+
+TASK [Deploy the SSH login banner] *********************************************
+ok: [dist-r2]
+
+PLAY [Apply the lab baseline] **************************************************
+
+TASK [Check that the target is an approved lab node] ***************************
+ok: [access-r3]
+
+TASK [Deploy the node settings] ************************************************
+ok: [access-r3]
+
+TASK [Deploy the SSH login banner] *********************************************
+ok: [access-r3]
+
+PLAY RECAP *********************************************************************
+access-r3                  : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+core-r1                    : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+dist-r2                    : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+[exit code: 0]
+
+$ python -m nettoolkit -i inventory/lab-with-offline-node.yml check
+[ OK ] core-r1      2.92 ms
+[FAIL] offline-r9   timed out
+1 of 2 reachable
+[exit code: 1]
+
+$ python -m nettoolkit report
+REAL DATA - collected over SSH from the Docker lab
+Saved reports/report-live-ssh-20261129T184221.664143Z.json
+Saved reports/report-live-ssh-20261129T184221.664143Z.html
+[exit code: 0]

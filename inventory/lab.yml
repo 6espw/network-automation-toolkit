@@ -1,0 +1,31 @@
+# The three running Docker lab nodes.
+# Logins use the generated lab SSH key. Never add passwords to this file.
+defaults:
+  device_type: linux
+  port: 2222
+  username: netops
+  config_files:
+    - /etc/netnode/node.conf
+    - /etc/netnode/banner
+
+devices:
+  - name: core-r1
+    display_name: ATHINA-CORE
+    description: Κεντρικός κόμβος του εργαστηριακού δικτύου
+    host: 172.30.99.2
+    role: core
+    location: lab-rack-1
+
+  - name: dist-r2
+    display_name: THESSALONIKI-DIST
+    description: Κόμβος διανομής του εργαστηριακού δικτύου
+    host: 172.30.99.3
+    role: distribution
+    location: lab-rack-1
+
+  - name: access-r3
+    display_name: PATRA-ACCESS
+    description: Κόμβος πρόσβασης του εργαστηριακού δικτύου
+    host: 172.30.99.4
+    role: access
+    location: lab-rack-2

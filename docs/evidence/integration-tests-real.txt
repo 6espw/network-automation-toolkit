@@ -1,0 +1,19 @@
+REAL INTEGRATION TESTS - SSH and Ansible against the Docker lab
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- <project>/.venv/bin/python
+rootdir: <project>
+configfile: pytest.ini
+collecting ... collected 9 items
+
+tests/integration/test_lab.py::test_collects_real_data_from_every_node PASSED [ 11%]
+tests/integration/test_lab.py::test_unused_address_is_unreachable PASSED [ 22%]
+tests/integration/test_lab.py::test_wrong_client_key_is_rejected PASSED  [ 33%]
+tests/integration/test_lab.py::test_wrong_host_key_is_rejected PASSED    [ 44%]
+tests/integration/test_lab.py::test_unknown_host_key_is_rejected PASSED  [ 55%]
+tests/integration/test_lab.py::test_missing_remote_file_does_not_create_a_backup PASSED [ 66%]
+tests/integration/test_lab.py::test_diagnostics_for_healthy_and_offline_devices PASSED [ 77%]
+tests/integration/test_lab.py::test_complete_change_workflow PASSED      [ 88%]
+tests/integration/test_lab.py::test_live_report_contains_real_results PASSED [100%]
+
+============================== 9 passed in 54.40s ==============================
+[exit code: 0]

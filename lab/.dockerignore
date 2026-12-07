@@ -1,0 +1,6 @@
+# Send only the files the image needs.
+*
+!Dockerfile
+!sshd_config
+!entrypoint.sh
+!authorized_keys

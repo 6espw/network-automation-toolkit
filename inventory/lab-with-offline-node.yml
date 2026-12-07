@@ -1,0 +1,22 @@
+# Lab inventory plus one address that is deliberately unused.
+# It shows how the toolkit handles a genuinely unreachable device.
+defaults:
+  device_type: linux
+  port: 2222
+  username: netops
+  config_files:
+    - /etc/netnode/node.conf
+    - /etc/netnode/banner
+
+devices:
+  - name: core-r1
+    display_name: ATHINA-CORE
+    description: Κεντρικός κόμβος του εργαστηριακού δικτύου
+    host: 172.30.99.2
+    role: core
+    location: lab-rack-1
+
+  - name: offline-r9
+    host: 172.30.99.14
+    role: access
+    location: not-deployed

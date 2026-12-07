@@ -1,0 +1,48 @@
+# Isolated lab: no published ports, mounts, privileges or capabilities.
+name: nat-lab
+
+x-node: &node
+  image: nat-lab-node:1.0
+  pull_policy: never
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  mem_limit: 128m
+  pids_limit: 100
+  restart: "no"
+
+services:
+  core-r1:
+    <<: *node
+    build: .
+    container_name: nat-lab-core-r1
+    hostname: core-r1
+    networks:
+      lab:
+        ipv4_address: 172.30.99.2
+
+  dist-r2:
+    <<: *node
+    container_name: nat-lab-dist-r2
+    hostname: dist-r2
+    networks:
+      lab:
+        ipv4_address: 172.30.99.3
+
+  access-r3:
+    <<: *node
+    container_name: nat-lab-access-r3
+    hostname: access-r3
+    networks:
+      lab:
+        ipv4_address: 172.30.99.4
+
+networks:
+  lab:
+    name: nat-lab-net
+    driver: bridge
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.99.0/28
+          gateway: 172.30.99.1

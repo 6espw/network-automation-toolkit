@@ -1,0 +1,14 @@
+# Local environment and generated files
+.venv/
+.runtime/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+
+# Lab public key (generated per machine)
+lab/authorized_keys
+
+# Toolkit output (curated evidence lives in docs/evidence/)
+backups/
+reports/
+logs/

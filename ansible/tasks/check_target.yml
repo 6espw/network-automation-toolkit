@@ -1,0 +1,10 @@
+---
+# A second safety check, in case a playbook is started without the toolkit.
+- name: Check that the target is an approved lab node
+  ansible.builtin.assert:
+    that:
+      - ansible_host in ['172.30.99.2', '172.30.99.3', '172.30.99.4', '172.30.99.14']
+      - ansible_port | int == 2222
+      - change_id is match('^[A-Z]{2,10}-[0-9]{1,6}$')
+    fail_msg: The target or change ID is not approved.
+    quiet: true

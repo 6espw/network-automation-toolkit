@@ -1,0 +1,28 @@
+---
+# Read-only: fail if a node does not match the expected baseline.
+- name: Verify the lab baseline
+  hosts: lab_nodes
+  gather_facts: false
+
+  pre_tasks:
+    - name: Run the safety check
+      ansible.builtin.import_tasks: ../tasks/check_target.yml
+
+  tasks:
+    - name: Read the node settings
+      ansible.builtin.slurp:
+        src: /etc/netnode/node.conf
+      register: node_config
+
+    - name: Read the SSH login banner
+      ansible.builtin.slurp:
+        src: /etc/netnode/banner
+      register: node_banner
+
+    - name: Compare both files with the baseline
+      ansible.builtin.assert:
+        that:
+          - node_config.content | b64decode | trim == lookup('template', '../templates/node.conf.j2') | trim
+          - node_banner.content | b64decode | trim == lookup('template', '../templates/banner.j2') | trim
+        fail_msg: This node does not match the expected baseline.
+        success_msg: This node matches the expected baseline.
